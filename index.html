@@ -20,6 +20,8 @@ button{cursor:pointer}.main{background:#ffb547;color:#201400;border:0}
 </div>
 <div id="app" hidden><p><button id="out">خروج من الحساب</button></p>
 <p><input id="name" maxlength="20" placeholder="اسمك" aria-label="اسمك"></p>
+<p><label id="listme"><input type="checkbox" id="public"> اعرضني في قائمة المتصلين الآن</label></p>
+<div id="live" hidden><h3>المتصلون الآن</h3><div id="rooms"></div></div>
 <p id="status">جاهز</p>
 <p>الطرف الآخر</p><video id="v" playsinline autoplay controls></video>
 <p>أنت</p><video id="me" playsinline autoplay muted style="max-width:220px"></video>
@@ -42,6 +44,7 @@ toggle('cam','video','إيقاف الكاميرا','تشغيل الكاميرا'
 function add(t){const p=document.createElement('p');p.textContent=t;$('log').append(p);$('log').scrollTop=1e6}
 function cast(t){add(t);conns.forEach(c=>c.open&&c.send(t))}
 function fail(e){say('تعذر الاتصال ('+(e.type||e.name)+'). حدّث الصفحة وحاول مرة أخرى.')}
+if(!host)$('listme').hidden=true;
 if(!host)$('go').textContent='انضم للمكالمة';
 $('go').onclick=async()=>{
   $('go').disabled=true;
@@ -52,6 +55,7 @@ $('go').onclick=async()=>{
   }catch(e){$('go').disabled=false;say('لم أستطع فتح الكاميرا. اسمح للمتصفح باستخدامها.')}
 };
 function startHost(id){
+  window.publishRoom(id);
   say('انسخ الرابط وأرسله لصديقك.');$('go').hidden=true;$('copy').hidden=$('kick').hidden=false;
   const link=location.href.split('#')[0]+'#'+id;
   $('wa').hidden=false;$('wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent('ادخل مكالمتي: '+link),'_blank');
@@ -88,7 +92,34 @@ const g=id=>document.getElementById(id),note=t=>g('note').textContent=t;
 const db=supabase.createClient('https://gqobxuemyyyxaowbbwih.supabase.co','sb_publishable_yGTAbGwMeRM2E6X2Am18Ew_1XcDgt8X');
 function show(session){
   g('auth').hidden=!!session;g('app').hidden=!session;
-  if(session){g('name').value=session.user.user_metadata.name||'مستخدم';g('name').readOnly=true}
+  if(session){g('name').value=session.user.user_metadata.name||'مستخدم';g('name').readOnly=true;
+    myId=session.user.id;
+    if(!timer){list(session.user.id);timer=setInterval(()=>list(session.user.id),15000)}}
+}
+let myRoom,timer,myId;
+async function beat(){
+  if(!myRoom)return;
+  if(!g('public').checked){await db.from('rooms').delete().eq('peer_id',myRoom);return}
+  const {error}=await db.from('rooms').upsert({user_id:myId,peer_id:myRoom,name:g('name').value.slice(0,20)});
+  if(error)g('status').textContent='تعذر إظهارك في القائمة.';
+}
+window.publishRoom=id=>{myRoom=id;g('live').hidden=true;beat();setInterval(beat,30000)};
+g('public').onchange=beat;
+async function list(uid){
+  if(myRoom||!host)return;
+  const {data,error}=await db.from('rooms').select('user_id,peer_id,name').neq('user_id',uid).limit(30);
+  if(myRoom)return;
+  const box=g('rooms');box.replaceChildren();g('live').hidden=false;
+  if(error){box.textContent='تعذر تحميل القائمة.';return}
+  if(!data.length)box.textContent='لا أحد متصل الآن.';
+  data.forEach(x=>{
+    const p=document.createElement('p'),join=document.createElement('button'),rep=document.createElement('button');
+    join.textContent='اطلب الدخول إلى '+x.name;rep.textContent='إبلاغ';
+    join.onclick=()=>{location.hash=x.peer_id;location.reload()};
+    rep.onclick=async()=>{const reason=(prompt('سبب البلاغ')||'').trim().slice(0,300);if(!reason)return;
+      const res=await db.from('reports').insert({target:x.user_id,reason});note('');rep.textContent=res.error?'لم يُرسل':'تم الإبلاغ'};
+    p.append(join,' ',rep);box.append(p);
+  });
 }
 db.auth.getSession().then(({data})=>show(data.session));
 async function run(action){
@@ -103,6 +134,6 @@ async function run(action){
 const creds=()=>({email:g('email').value.trim(),password:g('pass').value});
 g('in').onclick=()=>run(()=>db.auth.signInWithPassword(creds()));
 g('up').onclick=()=>{const name=g('newname').value.trim();if(!name)return note('اكتب اسمك أولًا.');run(()=>db.auth.signUp({...creds(),options:{data:{name}}}))};
-g('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+g('out').onclick=async()=>{if(myRoom)await db.from('rooms').delete().eq('peer_id',myRoom);await db.auth.signOut();location.reload()};
 })();
 </script></body></html>
