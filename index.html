@@ -11,6 +11,14 @@ button{cursor:pointer}.main{background:#ffb547;color:#201400;border:0}
 .row{display:flex;gap:8px}.row input{flex:1;min-width:0}[hidden]{display:none!important}
 </style></head><body>
 <h1>الحياة كم تكون</h1>
+<div id="auth">
+<p><input id="email" type="email" dir="ltr" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني"></p>
+<p><input id="pass" type="password" dir="ltr" placeholder="كلمة السر (6 أحرف على الأقل)" aria-label="كلمة السر"></p>
+<p><input id="newname" maxlength="20" placeholder="اسمك (للحساب الجديد)" aria-label="اسمك"></p>
+<p><button class="main" id="in">دخول</button> <button id="up">حساب جديد</button></p>
+<p id="note" role="status"></p>
+</div>
+<div id="app" hidden><p><button id="out">خروج من الحساب</button></p>
 <p><input id="name" maxlength="20" placeholder="اسمك" aria-label="اسمك"></p>
 <p id="status">جاهز</p>
 <p>الطرف الآخر</p><video id="v" playsinline autoplay controls></video>
@@ -20,14 +28,14 @@ button{cursor:pointer}.main{background:#ffb547;color:#201400;border:0}
 <p id="ask" hidden><b id="who"></b> يريد الدخول: <button class="main" id="yes">قبول</button> <button id="no">رفض</button></p>
 <div id="log"></div>
 <div class="row"><input id="msg" placeholder="اكتب رسالة" aria-label="رسالة"><button id="send">إرسال</button></div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=id=>document.getElementById(id),room=location.hash.slice(1),host=!room,MAX=1;
 let peer,stream,conns=[],server,waiting;
 const say=t=>$('status').textContent=t;
-try{$('name').value=localStorage.getItem('name')||''}catch(e){}
 const me=()=>$('name').value.trim()||(host?'صاحب الغرفة':'الضيف');
-$('name').onchange=()=>{try{localStorage.setItem('name',$('name').value)}catch(e){}};
 function toggle(btn,kind,off,on){$(btn).onclick=()=>{const t=kind==='audio'?stream.getAudioTracks()[0]:stream.getVideoTracks()[0];t.enabled=!t.enabled;$(btn).textContent=t.enabled?off:on}}
 toggle('mic','audio','كتم الميكروفون','تشغيل الميكروفون');
 toggle('cam','video','إيقاف الكاميرا','تشغيل الكاميرا');
@@ -73,4 +81,28 @@ $('send').onclick=()=>{const t=$('msg').value.trim();if(!t)return;
   if(host)cast(me()+': '+t);else if(server&&server.open)server.send(t);else return;
   $('msg').value=''};
 $('msg').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+</script>
+<script>
+(()=>{
+const g=id=>document.getElementById(id),note=t=>g('note').textContent=t;
+const db=supabase.createClient('https://gqobxuemyyyxaowbbwih.supabase.co','sb_publishable_yGTAbGwMeRM2E6X2Am18Ew_1XcDgt8X');
+function show(session){
+  g('auth').hidden=!!session;g('app').hidden=!session;
+  if(session){g('name').value=session.user.user_metadata.name||'مستخدم';g('name').readOnly=true}
+}
+db.auth.getSession().then(({data})=>show(data.session));
+async function run(action){
+  note('لحظة…');
+  try{
+    const {data,error}=await action();
+    if(error)return note('لم تنجح العملية: '+error.message);
+    if(!data.session)return note('تم إنشاء الحساب. افتح بريدك لتأكيده ثم اضغط دخول.');
+    g('pass').value='';note('');show(data.session);
+  }catch(e){note('تعذر الاتصال. تحقق من الإنترنت.')}
+}
+const creds=()=>({email:g('email').value.trim(),password:g('pass').value});
+g('in').onclick=()=>run(()=>db.auth.signInWithPassword(creds()));
+g('up').onclick=()=>{const name=g('newname').value.trim();if(!name)return note('اكتب اسمك أولًا.');run(()=>db.auth.signUp({...creds(),options:{data:{name}}}))};
+g('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+})();
 </script></body></html>
