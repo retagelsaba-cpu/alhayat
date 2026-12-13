@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحياة كم تكون — بث مباشر</title>
+<style>
+body{margin:0 auto;max-width:700px;padding:14px;background:#101a2b;color:#eef2f8;font-family:Tahoma,sans-serif;color-scheme:dark}
+h1{color:#ffb547}video{width:100%;aspect-ratio:4/3;background:#000;border-radius:14px}
+button,input{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #32466a;background:#1a2840;color:#eef2f8}
+button{cursor:pointer}.main{background:#ffb547;color:#201400;border:0}
+#log{height:200px;overflow:auto;background:#1a2840;border-radius:14px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
+.row{display:flex;gap:8px}.row input{flex:1;min-width:0}[hidden]{display:none!important}
+</style></head><body>
+<h1>الحياة كم تكون</h1>
+<p id="status">جاهز</p>
+<video id="v" playsinline autoplay controls></video>
+<p><button class="main" id="go">ابدأ البث</button> <button id="copy" hidden>انسخ رابط المشاهدة</button> <button id="kick" hidden>أخرج كل المشاهدين</button></p>
+<div id="log"></div>
+<div class="row"><input id="msg" placeholder="اكتب رسالة" aria-label="رسالة"><button id="send">إرسال</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),room=location.hash.slice(1),host=!room,MAX=5;
+let peer,stream,conns=[],server;
+const say=t=>$('status').textContent=t;
+function add(t){const p=document.createElement('p');p.textContent=t;$('log').append(p);$('log').scrollTop=1e6}
+function cast(t){add(t);conns.forEach(c=>c.open&&c.send(t))}
+function fail(e){say('تعذر الاتصال ('+(e.type||e.name)+'). حدّث الصفحة وحاول مرة أخرى.')}
+if(!host)$('go').textContent='شاهد البث';
+$('go').onclick=async()=>{
+  $('go').disabled=true;
+  try{
+    if(host){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});$('v').muted=true;$('v').srcObject=stream}
+    peer=new Peer();peer.on('error',fail);
+    peer.on('open',id=>host?startHost(id):join());
+  }catch(e){$('go').disabled=false;say('لم أستطع فتح الكاميرا. اسمح للمتصفح باستخدامها.')}
+};
+function startHost(id){
+  say('أنت على الهواء. انسخ الرابط وأرسله.');$('go').hidden=true;$('copy').hidden=$('kick').hidden=false;
+  const link=location.href.split('#')[0]+'#'+id;
+  $('copy').onclick=()=>navigator.clipboard.writeText(link).then(()=>say('تم نسخ الرابط'),()=>prompt('انسخ الرابط',link));
+  peer.on('connection',c=>{
+    c.on('open',()=>{
+      if(conns.length>=MAX){c.close();return}
+      conns.push(c);const call=peer.call(c.peer,stream);c.call=call;say('المشاهدون: '+conns.length);
+    });
+    c.on('data',t=>{if(conns.includes(c))cast('مشاهد: '+String(t).slice(0,300))});
+    c.on('close',()=>{conns=conns.filter(x=>x!==c);say('المشاهدون: '+conns.length)});
+  });
+  $('kick').onclick=()=>{conns.forEach(c=>{c.call&&c.call.close();c.close()});conns=[];say('تم إخراج المشاهدين')};
+}
+function join(){
+  say('جارٍ الاتصال بصاحب البث…');
+  peer.on('call',call=>{call.answer();call.on('stream',s=>{$('v').srcObject=s;$('v').play().catch(()=>say('اضغط زر التشغيل'));say('تشاهد البث الآن')})});
+  server=peer.connect(room);
+  server.on('data',t=>add(String(t)));
+  server.on('close',()=>say('انتهى الاتصال'));
+}
+$('send').onclick=()=>{const t=$('msg').value.trim();if(!t)return;
+  if(host)cast('صاحب البث: '+t);else if(server&&server.open)server.send(t);else return;
+  $('msg').value=''};
+$('msg').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+</script></body></html>
