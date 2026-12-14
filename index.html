@@ -134,7 +134,7 @@ $('msg').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
 <script>
 (()=>{
 const g=id=>document.getElementById(id),note=t=>g('note').textContent=t;
-const db=supabase.createClient('https://gqobxuemyyyxaowbbwih.supabase.co','sb_publishable_yGTAbGwMeRM2E7X2Am18Ew_1XcDgt8X');
+const db=supabase.createClient('https://gqobxuemyyyxaowbbwih.supabase.co','sb_publishable_yGTAbGwMeRM2E6X2Am18Ew_1XcDgt8X');
 function show(session){
   g('auth').hidden=!!session;g('app').hidden=!session;
   if(session){g('name').value=session.user.user_metadata.name||'مستخدم';g('name').readOnly=true;
