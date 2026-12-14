@@ -39,6 +39,7 @@ input:not([type=checkbox]){width:100%}
 <p><input id="name" maxlength="20" placeholder="اسمك" aria-label="اسمك"></p>
 <p><label id="listme"><input type="checkbox" id="public"> اعرضني في قائمة المتصلين الآن</label></p>
 <div id="live" hidden><h3>المتصلون الآن</h3><div id="rooms"></div></div>
+<p id="ask" hidden><b id="who"></b> يريد الدخول: <button class="main" id="yes">قبول</button> <button id="no">رفض</button></p>
 <div id="incoming" hidden><b id="caller"></b> يتصل بك <button class="main" id="answer">رد</button> <button id="decline">رفض</button></div>
 <div id="friends" hidden><h3>أصدقائي</h3><p>رمزك: <b id="code" dir="ltr">…</b></p>
 <div class="row"><input id="fcode" maxlength="8" placeholder="رمز صديقك" aria-label="رمز صديقك"><button id="addf">إضافة</button></div>
@@ -47,7 +48,6 @@ input:not([type=checkbox]){width:100%}
 <div class="stage"><video id="v" playsinline autoplay controls></video><div class="mine"><video id="me" playsinline autoplay muted></video><div id="camoff" hidden>الكاميرا متوقفة</div></div></div>
 <p class="actions"><button class="main" id="go">ابدأ المكالمة</button> <button id="copy" hidden>انسخ رابط المشاهدة</button> <button id="kick" hidden>أنهِ المكالمة</button></p>
 <p id="tools" hidden><button id="mic">كتم الميكروفون</button> <button id="cam">إيقاف الكاميرا</button> <button id="wa" hidden>أرسل على واتساب</button></p>
-<p id="ask" hidden><b id="who"></b> يريد الدخول: <button class="main" id="yes">قبول</button> <button id="no">رفض</button></p>
 <div id="log"></div>
 <div class="row"><input id="msg" placeholder="اكتب رسالة" aria-label="رسالة"><button id="send">إرسال</button></div>
 </div>
@@ -108,7 +108,7 @@ function startHost(id){
   peer.on('connection',c=>{
     c.on('open',()=>{
       if(conns.length>=MAX||waiting){c.send('الغرفة مشغولة الآن');setTimeout(()=>c.close(),500);return}
-      waiting=c;c.who=String(c.metadata||'الضيف').slice(0,20);$('who').textContent=c.who;$('ask').hidden=false;beep();c.send('بانتظار موافقة صاحب الغرفة…');
+      waiting=c;c.who=String(c.metadata||'الضيف').slice(0,20);$('who').textContent=c.who;$('ask').hidden=false;$('ask').scrollIntoView({block:'center'});beep();c.send('بانتظار موافقة صاحب الغرفة…');
     });
     c.on('close',()=>{if(waiting===c){waiting=null;$('ask').hidden=true}});
     c.on('data',t=>{if(conns.includes(c))cast(c.who+': '+String(t).slice(0,300))});
@@ -123,7 +123,7 @@ function join(){
   say('جارٍ الاتصال…');
   peer.on('call',call=>{call.answer(stream);call.on('stream',s=>{$('v').srcObject=s;$('v').play().catch(()=>say('اضغط زر التشغيل'));say('أنتما متصلان')})});
   server=peer.connect(room,{metadata:me()});
-  server.on('data',t=>add(String(t)));
+  server.on('data',t=>{add(String(t));if(/^(بانتظار|تم رفض|الغرفة مشغولة)/.test(t))say(String(t))});
   server.on('close',()=>{$('v').srcObject=null;say('انتهت المكالمة')});
 }
 $('send').onclick=()=>{const t=$('msg').value.trim();if(!t)return;
