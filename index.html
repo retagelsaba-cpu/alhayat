@@ -153,3 +153,4 @@ g('up').onclick=()=>{const name=g('newname').value.trim();if(!name)return note('
 g('out').onclick=async()=>{if(myRoom)await db.from('rooms').delete().eq('peer_id',myRoom);await db.auth.signOut();location.reload()};
 })();
 </script></body></html>
+
