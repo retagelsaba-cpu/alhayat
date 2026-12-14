@@ -3,11 +3,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الحياة كم تكون — بث مباشر</title>
 <style>
-body{margin:0 auto;max-width:700px;padding:14px;background:#101a2b;color:#eef2f8;font-family:Tahoma,sans-serif;color-scheme:dark}
-h1{color:#ffb547}video{width:100%;aspect-ratio:4/3;background:#000;border-radius:14px}
-button,input{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #32466a;background:#1a2840;color:#eef2f8}
-button{cursor:pointer}.main{background:#ffb547;color:#201400;border:0}
-#log{height:200px;overflow:auto;background:#1a2840;border-radius:14px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:760px;padding:16px;background:linear-gradient(#1a2a47,#101a2b 320px) #101a2b;color:#eef2f8;font-family:Tahoma,sans-serif;color-scheme:dark;line-height:1.7}
+h1{color:#ffb547;text-align:center;margin:8px 0 16px}h3{margin:0 0 8px}
+button,input{font:inherit;padding:10px 16px;border-radius:12px;border:1px solid #32466a;background:#1a2840;color:#eef2f8}
+button{cursor:pointer}button:disabled{opacity:.5}:focus-visible{outline:2px solid #ffb547}
+.main{background:#ffb547;color:#201400;border:0;font-weight:700}
+#auth,#live,details{background:#17243b;border:1px solid #2a3c5c;border-radius:18px;padding:14px;margin:12px 0}
+#auth{max-width:420px;margin-inline:auto}
+input:not([type=checkbox]){width:100%}
+#status{text-align:center;color:#ffd59a}
+.stage{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:3/4}
+@media(min-width:600px){.stage{aspect-ratio:4/3}}
+#v{width:100%;height:100%;object-fit:contain}
+.mine{position:absolute;top:10px;inset-inline-end:10px;width:30%;max-width:200px;aspect-ratio:4/3;border:2px solid #ffb547;border-radius:12px;overflow:hidden;background:#1a2840}
+#me{width:100%;height:100%;object-fit:cover}
+#camoff{position:absolute;inset:0;display:grid;place-items:center;background:#1a2840;text-align:center;font-size:.8rem}
+#tools,.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#incoming{background:#1d4a32;border:1px solid #6fe0a0;border-radius:14px;padding:12px;text-align:center}
+#friends{background:#17243b;border:1px solid #2a3c5c;border-radius:18px;padding:14px;margin:12px 0}
+#ask{background:#3a2c12;border:1px solid #ffb547;border-radius:14px;padding:12px;text-align:center}
+#log{height:180px;overflow:auto;background:#17243b;border-radius:14px;padding:10px;margin:10px 0;overflow-wrap:anywhere}
 .row{display:flex;gap:8px}.row input{flex:1;min-width:0}[hidden]{display:none!important}
 </style></head><body>
 <h1>الحياة كم تكون</h1>
@@ -23,10 +39,13 @@ button{cursor:pointer}.main{background:#ffb547;color:#201400;border:0}
 <p><input id="name" maxlength="20" placeholder="اسمك" aria-label="اسمك"></p>
 <p><label id="listme"><input type="checkbox" id="public"> اعرضني في قائمة المتصلين الآن</label></p>
 <div id="live" hidden><h3>المتصلون الآن</h3><div id="rooms"></div></div>
+<div id="incoming" hidden><b id="caller"></b> يتصل بك <button class="main" id="answer">رد</button> <button id="decline">رفض</button></div>
+<div id="friends" hidden><h3>أصدقائي</h3><p>رمزك: <b id="code" dir="ltr">…</b></p>
+<div class="row"><input id="fcode" maxlength="8" placeholder="رمز صديقك" aria-label="رمز صديقك"><button id="addf">إضافة</button></div>
+<p id="fnote" role="status"></p><div id="flist"></div></div>
 <p id="status">جاهز</p>
-<p>الطرف الآخر</p><video id="v" playsinline autoplay controls></video>
-<p>أنت</p><video id="me" playsinline autoplay muted style="max-width:220px"></video>
-<p><button class="main" id="go">ابدأ المكالمة</button> <button id="copy" hidden>انسخ رابط المشاهدة</button> <button id="kick" hidden>أنهِ المكالمة</button></p>
+<div class="stage"><video id="v" playsinline autoplay controls></video><div class="mine"><video id="me" playsinline autoplay muted></video><div id="camoff" hidden>الكاميرا متوقفة</div></div></div>
+<p class="actions"><button class="main" id="go">ابدأ المكالمة</button> <button id="copy" hidden>انسخ رابط المشاهدة</button> <button id="kick" hidden>أنهِ المكالمة</button></p>
 <p id="tools" hidden><button id="mic">كتم الميكروفون</button> <button id="cam">إيقاف الكاميرا</button> <button id="wa" hidden>أرسل على واتساب</button></p>
 <p id="ask" hidden><b id="who"></b> يريد الدخول: <button class="main" id="yes">قبول</button> <button id="no">رفض</button></p>
 <div id="log"></div>
@@ -42,6 +61,7 @@ button{cursor:pointer}.main{background:#ffb547;color:#201400;border:0}
 <details><summary>سياسة الخصوصية</summary><ul>
 <li>نحفظ: بريدك، واسمك، وكلمة السر بصورة مشفرة، ووقت موافقتك على الشروط.</li>
 <li>عند الظهور في القائمة نحفظ اسمك ورمز غرفتك ووقت آخر ظهور. ويُحفظ كل بلاغ ترسله.</li>
+<li>عند استخدام الأصدقاء نحفظ رمزك وقائمة أصدقائك ومحاولات الاتصال.</li>
 <li>الموقع لا يسجل الفيديو أو الصوت أو الدردشة. الاتصال يمر مباشرة أو عبر خادم وسيط.</li>
 <li>قد يتمكن الطرف الآخر في المكالمة من معرفة عنوان الإنترنت (IP) الخاص بك.</li>
 <li>نستخدم خدمات خارج مصر: Supabase (أيرلندا) وPeerJS وGitHub Pages وjsDelivr وcdnjs.</li>
@@ -54,7 +74,8 @@ const $=id=>document.getElementById(id),room=location.hash.slice(1),host=!room,M
 let peer,stream,conns=[],server,waiting;
 const say=t=>$('status').textContent=t;
 const me=()=>$('name').value.trim()||(host?'صاحب الغرفة':'الضيف');
-function toggle(btn,kind,off,on){$(btn).onclick=()=>{const t=kind==='audio'?stream.getAudioTracks()[0]:stream.getVideoTracks()[0];t.enabled=!t.enabled;$(btn).textContent=t.enabled?off:on}}
+function toggle(btn,kind,off,on){$(btn).onclick=()=>{const t=kind==='audio'?stream.getAudioTracks()[0]:stream.getVideoTracks()[0];t.enabled=!t.enabled;$(btn).textContent=t.enabled?off:on;
+  if(kind==='video'){$('camoff').hidden=t.enabled;const msg=$('msg'),draft=msg.value;msg.value=t.enabled?'📷 شغّلت الكاميرا':'📷 أوقفت الكاميرا';$('send').click();msg.value=draft}}}
 toggle('mic','audio','كتم الميكروفون','تشغيل الميكروفون');
 toggle('cam','video','إيقاف الكاميرا','تشغيل الكاميرا');
 function add(t){const p=document.createElement('p');p.textContent=t;$('log').append(p);$('log').scrollTop=1e6}
@@ -62,7 +83,15 @@ function cast(t){add(t);conns.forEach(c=>c.open&&c.send(t))}
 function fail(e){say('تعذر الاتصال ('+(e.type||e.name)+'). حدّث الصفحة وحاول مرة أخرى.')}
 if(!host)$('listme').hidden=true;
 if(!host)$('go').textContent='انضم للمكالمة';
+let audio;
+function beep(){
+  if(!audio)return;audio.resume();
+  [880,660].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.25;o.frequency.value=f;g.gain.value=.2;o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)});
+  if(navigator.vibrate)navigator.vibrate(200);
+}
+setInterval(()=>{if(waiting){beep();document.title=document.title.startsWith('🔔')?'الحياة كم تكون':'🔔 شخص يريد الدخول'}else if(document.title.startsWith('🔔'))document.title='الحياة كم تكون'},2000);
 $('go').onclick=async()=>{
+  try{audio=audio||new AudioContext()}catch(e){}
   $('go').disabled=true;
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});$('me').srcObject=stream;$('tools').hidden=false;
@@ -79,7 +108,7 @@ function startHost(id){
   peer.on('connection',c=>{
     c.on('open',()=>{
       if(conns.length>=MAX||waiting){c.send('الغرفة مشغولة الآن');setTimeout(()=>c.close(),500);return}
-      waiting=c;c.who=String(c.metadata||'الضيف').slice(0,20);$('who').textContent=c.who;$('ask').hidden=false;c.send('بانتظار موافقة صاحب الغرفة…');
+      waiting=c;c.who=String(c.metadata||'الضيف').slice(0,20);$('who').textContent=c.who;$('ask').hidden=false;beep();c.send('بانتظار موافقة صاحب الغرفة…');
     });
     c.on('close',()=>{if(waiting===c){waiting=null;$('ask').hidden=true}});
     c.on('data',t=>{if(conns.includes(c))cast(c.who+': '+String(t).slice(0,300))});
@@ -105,12 +134,12 @@ $('msg').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
 <script>
 (()=>{
 const g=id=>document.getElementById(id),note=t=>g('note').textContent=t;
-const db=supabase.createClient('https://gqobxuemyyyxaowbbwih.supabase.co','sb_publishable_yGTAbGwMeRM2E6X2Am18Ew_1XcDgt8X');
+const db=supabase.createClient('https://gqobxuemyyyxaowbbwih.supabase.co','sb_publishable_yGTAbGwMeRM2E7X2Am18Ew_1XcDgt8X');
 function show(session){
   g('auth').hidden=!!session;g('app').hidden=!session;
   if(session){g('name').value=session.user.user_metadata.name||'مستخدم';g('name').readOnly=true;
     myId=session.user.id;
-    if(!timer){list(session.user.id);timer=setInterval(()=>list(session.user.id),15000)}}
+    if(!timer){startFriends();list(session.user.id);timer=setInterval(()=>list(session.user.id),15000)}}
 }
 let myRoom,timer,myId;
 async function beat(){
@@ -119,7 +148,53 @@ async function beat(){
   const {error}=await db.from('rooms').upsert({user_id:myId,peer_id:myRoom,name:g('name').value.slice(0,20)});
   if(error)g('status').textContent='تعذر إظهارك في القائمة.';
 }
-window.publishRoom=id=>{myRoom=id;g('live').hidden=true;beat();setInterval(beat,30000)};
+let target,ringing,ticks=0;
+const mk=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e};
+document.addEventListener('pointerdown',()=>{try{audio=audio||new AudioContext()}catch(e){}});
+async function ring(){
+  if(!target||!myRoom)return;
+  await db.from('calls').delete().eq('caller',myId).eq('callee',target.user_id);
+  const {error}=await db.from('calls').insert({callee:target.user_id,peer_id:myRoom});
+  g('status').textContent=error?'تعذر الاتصال بصديقك.':'يرن عند '+target.name+'… انتظر ثم اضغط قبول';
+}
+async function friends(){
+  const {data,error}=await db.rpc('my_friends');
+  if(error){g('fnote').textContent='تعذر تحميل الأصدقاء.';return}
+  const box=g('flist');box.replaceChildren();
+  data.forEach(f=>{
+    const p=mk('p',f.accepted?f.name+' ':f.incoming?f.name+' يريد إضافتك ':'بانتظار موافقة '+f.name+' ');
+    if(f.accepted)p.append(mk('button','📞 اتصل',()=>{target=f;if(myRoom)ring();else if(!g('go').disabled)g('go').onclick()}),' ');
+    else if(f.incoming)p.append(mk('button','موافقة',async()=>{await db.rpc('accept_friend',{p_user:f.user_id});friends()}),' ');
+    p.append(mk('button','حذف',async()=>{if(!confirm('حذف '+f.name+'؟'))return;await db.rpc('remove_friend',{p_user:f.user_id});friends()}));
+    box.append(p);
+  });
+}
+async function poll(){
+  if(!host||myRoom)return void(g('incoming').hidden=true);
+  const {data}=await db.from('calls').select('caller,peer_id').eq('callee',myId).order('created_at',{ascending:false}).limit(1);
+  ringing=data&&data[0];g('incoming').hidden=!ringing;
+  if(!ringing)return;
+  const {data:list}=await db.rpc('my_friends');
+  g('caller').textContent=(list||[]).find(f=>f.user_id===ringing.caller)?.name||'صديق';
+  beep();
+}
+const drop=c=>db.from('calls').delete().eq('caller',c.caller).eq('callee',myId);
+g('answer').onclick=async()=>{const c=ringing;if(!c)return;await drop(c);location.hash=c.peer_id;location.reload()};
+g('decline').onclick=async()=>{const c=ringing;if(!c)return;await drop(c);g('incoming').hidden=true};
+g('addf').onclick=async()=>{
+  const {data,error}=await db.rpc('add_friend',{p_code:g('fcode').value});
+  g('fnote').textContent=error?'تعذرت الإضافة.':{sent:'أُرسل الطلب.',accepted:'أصبحتما صديقين.',none:'الرمز غير صحيح.',banned:'حسابك محظور.'}[data];
+  g('fcode').value='';friends();
+};
+async function startFriends(){
+  if(!host)return;
+  const {data,error}=await db.rpc('my_code',{p_name:g('name').value.slice(0,20)});
+  g('friends').hidden=false;
+  if(error){g('fnote').textContent='ميزة الأصدقاء غير مفعلة بعد.';return}
+  g('code').textContent=data;friends();poll();
+  setInterval(()=>{poll();if(++ticks%4===0)friends()},4000);
+}
+window.publishRoom=id=>{myRoom=id;ring();g('live').hidden=true;beat();setInterval(beat,30000)};
 g('public').onchange=beat;
 async function list(uid){
   if(myRoom||!host)return;
@@ -150,7 +225,6 @@ async function run(action){
 const creds=()=>({email:g('email').value.trim(),password:g('pass').value});
 g('in').onclick=()=>run(()=>db.auth.signInWithPassword(creds()));
 g('up').onclick=()=>{const name=g('newname').value.trim();if(!name)return note('اكتب اسمك أولًا.');if(!g('agree').checked)return note('يجب تأكيد العمر والموافقة على الشروط.');run(()=>db.auth.signUp({...creds(),options:{data:{name,agreed_at:new Date().toISOString()}}}))};
-g('out').onclick=async()=>{if(myRoom)await db.from('rooms').delete().eq('peer_id',myRoom);await db.auth.signOut();location.reload()};
+g('out').onclick=async()=>{await db.from('calls').delete().eq('caller',myId);if(myRoom)await db.from('rooms').delete().eq('peer_id',myRoom);await db.auth.signOut();location.reload()};
 })();
 </script></body></html>
-
