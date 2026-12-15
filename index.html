@@ -64,7 +64,7 @@ input:not([type=checkbox]){width:100%}
 <li>عند استخدام الأصدقاء نحفظ رمزك وقائمة أصدقائك ومحاولات الاتصال.</li>
 <li>الموقع لا يسجل الفيديو أو الصوت أو الدردشة. الاتصال يمر مباشرة أو عبر خادم وسيط.</li>
 <li>قد يتمكن الطرف الآخر في المكالمة من معرفة عنوان الإنترنت (IP) الخاص بك.</li>
-<li>نستخدم خدمات خارج مصر: Supabase (أيرلندا) وPeerJS وGitHub Pages وjsDelivr وcdnjs.</li>
+<li>نستخدم خدمات خارج مصر: Supabase (أيرلندا) وPeerJS وGitHub Pages وjsDelivr وcdnjs وMetered (خادم وسيط للمكالمات).</li>
 <li>لطلب نسخة من بياناتك أو تصحيحها أو حذفها، أو للشكاوى: <a href="mailto:retagelsaba@gmail.com" style="color:#ffb547" dir="ltr">retagelsaba@gmail.com</a></li>
 </ul></details>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
@@ -83,6 +83,14 @@ function cast(t){add(t);conns.forEach(c=>c.open&&c.send(t))}
 function fail(e){say('تعذر الاتصال ('+(e.type||e.name)+'). حدّث الصفحة وحاول مرة أخرى.')}
 if(!host)$('listme').hidden=true;
 if(!host)$('go').textContent='انضم للمكالمة';
+async function iceServers(){
+  try{
+    const res=await fetch('https://alhayat.metered.live/api/v1/turn/credentials?apiKey=8e40db52287a604cc9c8ca1cf09924a91475');
+    if(!res.ok)return null;
+    const list=await res.json();
+    return Array.isArray(list)&&list.length?list:null;
+  }catch(e){return null}
+}
 let audio;
 function beep(){
   if(!audio)return;audio.resume();
@@ -95,7 +103,9 @@ $('go').onclick=async()=>{
   $('go').disabled=true;
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});$('me').srcObject=stream;$('tools').hidden=false;
-    peer=new Peer();peer.on('error',fail);
+    const ics=await iceServers();
+    if(!ics)add('تنبيه: تعذر تفعيل الخادم الوسيط، وقد لا تعمل المكالمة على بيانات الهاتف.');
+    peer=ics?new Peer({config:{iceServers:ics}}):new Peer();peer.on('error',fail);
     peer.on('open',id=>host?startHost(id):join());
   }catch(e){$('go').disabled=false;say('لم أستطع فتح الكاميرا. اسمح للمتصفح باستخدامها.')}
 };
